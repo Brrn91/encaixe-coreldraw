@@ -1,22 +1,21 @@
-# Encaixe por Contorno — CorelDRAW
+# Encaixe (Nesting) — CorelDRAW
 
-Script em JavaScript para o **CorelDRAW** que organiza (faz *nesting* de) elementos gráficos dentro de uma área retangular, calculando o **formato real de cada elemento (seu contorno)** em vez do retângulo envolvente. Assim, peças com formas complicadas — letras, formas côncavas, desenhos vazados — se encaixam aproveitando os espaços vazios umas das outras.
+Script em JavaScript para o **CorelDRAW** que organiza os elementos selecionados dentro de uma área retangular, aproveitando o espaço ao máximo com o algoritmo **MaxRects** (o mesmo tipo de algoritmo usado para empacotar sprites e peças em chapas).
 
 ## O que ele faz
 
-- Lê o contorno real de cada elemento a partir dos nós da curva (incluindo subcaminhos, como o vazado interno de letras como "O" e "A").
-- Testa rotações de **15° em 15°, nos 360°**, para achar o giro que melhor encaixa cada peça.
-- Mantém o **tamanho original** dos elementos — só reposiciona e gira.
-- Respeita um **espaçamento mínimo** entre as peças (padrão: 0,5 cm).
-- Se os elementos não couberem na área, **duplica a área à direita** ("area 2", "area 3"...) e continua encaixando nela, quantas vezes for preciso.
-- Elementos maiores que a própria área não são movidos: ficam **selecionados ao final**, para você ver o que sobrou.
+- Encaixa os elementos dentro do retângulo da área pelo **retângulo envolvente** de cada um (largura × altura).
+- Mantém o **tamanho original** dos elementos — só reposiciona.
+- **Gira 90°** quando isso ajuda no encaixe (pode ser desligado).
+- Respeita um **espaçamento** configurável entre os elementos.
+- Elementos que não couberem **ficam onde estão** e terminam **selecionados**, para você ver quais sobraram.
+- Opcionalmente, apaga o retângulo da área no final.
 - Tudo é feito em um único passo de desfazer (Ctrl+Z volta tudo).
 
 ## Requisitos
 
 - CorelDRAW com suporte a scripts JavaScript (2019 ou mais recente; testado no CorelDRAW 2026).
-- Documento com unidade em **centímetros (cm)** — os valores de configuração do script são lidos na unidade do documento.
-- Elementos **convertidos em curvas** para o cálculo pelo contorno (texto: selecione e pressione Ctrl+Q). Texto não convertido e bitmaps são tratados pelo retângulo envolvente.
+- Funciona com qualquer unidade de documento — o espaçamento é lido **na unidade do documento** (em cm, `0.5` = meio centímetro; em mm, use `5` para 5 mm).
 
 ## Instalação
 
@@ -25,54 +24,55 @@ O CorelDRAW lê scripts do usuário a partir da pasta do perfil, não da pasta d
 1. Pressione `Win + R`, digite `%AppData%\Corel` e pressione Enter.
 2. Abra a pasta da sua versão (ex.: `CorelDRAW Graphics Suite 2026`), depois `Draw`.
 3. Se não existir uma pasta `Scripts` dentro de `Draw`, crie uma.
-4. Copie o arquivo `encaixe-contorno.js` para dentro de `Draw\Scripts`.
+4. Copie o arquivo `encaixe.js` para dentro de `Draw\Scripts`.
 5. Feche e reabra o CorelDRAW. O script aparece em **Janela → Encaixes → Scripts → JavaScript → Scripts do Usuário**.
 
 > Alternativa: crie uma nova macro JavaScript no painel Scripts, cole o conteúdo do arquivo no editor e salve com Ctrl+S.
 
 ## Como usar
 
-1. Desenhe um **retângulo** do tamanho da área onde as peças devem caber (ex.: a chapa, a folha, a área de corte).
-   - Opcional: renomeie o retângulo para **`area`** no painel Objetos. Se nenhum elemento tiver esse nome, o script usa o **maior elemento selecionado** como área.
-2. Selecione o retângulo **junto com todos os elementos** que devem ser encaixados.
+1. Desenhe um **retângulo** do tamanho da área útil (ex.: a chapa, a folha, a área de corte).
+   - Opcional: renomeie o retângulo para **`area`** no painel Objetos. Assim o script o reconhece mesmo que ele não seja o maior elemento. Sem o nome, o script usa o **maior elemento selecionado** como área.
+2. Selecione o retângulo **junto com os elementos** que devem ser encaixados.
 3. Rode o script pelo painel Scripts.
-4. As peças são posicionadas dentro da área; se faltar espaço, novas áreas são criadas à direita. O que não couber de jeito nenhum (maior que a área) fica selecionado ao final.
+4. Os elementos são posicionados dentro da área; o que não couber fica no lugar, selecionado ao final.
 
 ## Configuração
 
 No topo do arquivo ficam três ajustes. Para editar: clique com o botão direito no script no painel Scripts → **Editar**, ou abra o arquivo no Bloco de Notas. Use **ponto** como separador decimal (`0.5`, não `0,5`).
 
 ```js
-var ESPACAMENTO = 0.5;   // respiro mínimo entre peças, em cm
-var PASSO_GIRO = 15;     // testa giros de 15 em 15 graus
-var RESOLUCAO = 0.2;     // célula do cálculo, em cm (0.2 = 2 mm)
+var ESPACAMENTO = 0.5;    // respiro entre elementos, na unidade do documento
+var PERMITIR_GIRAR = true; // girar 90 graus pra encaixar melhor
+var APAGAR_AREA = false;   // apagar o retangulo da area no final
 ```
 
-| Ajuste | O que faz | Valores sugeridos |
+| Ajuste | O que faz | Valores |
 |---|---|---|
-| `ESPACAMENTO` | Distância mínima entre peças (e das bordas). É um mínimo: em alguns pontos o respiro real fica um pouco maior, nunca menor. | `0.5` (meio cm), `1` (1 cm), `0.2` (2 mm) |
-| `PASSO_GIRO` | De quantos em quantos graus o script testa girar cada peça. Menor = encaixe mais fino, porém mais lento. | `15` (padrão), `5` (fino/lento), `90` (só giros retos) |
-| `RESOLUCAO` | Precisão do cálculo do contorno. Menor = mais preciso e bem mais lento. | `0.2` (padrão), `0.1` (fino/muito lento) |
+| `ESPACAMENTO` | Distância entre os elementos, na unidade do documento. | Documento em cm: `0.5` = meio cm, `1` = 1 cm, `0.2` = 2 mm. Em mm: `5` = 5 mm, `10` = 1 cm. `0` = encostado. |
+| `PERMITIR_GIRAR` | Se `true`, testa cada elemento também girado 90° e usa a orientação que encaixar melhor. | `true` / `false` |
+| `APAGAR_AREA` | Se `true`, apaga o retângulo da área ao terminar. | `true` / `false` |
 
 ### Editando o comportamento
 
-- **Preferir giros retos:** em `melhorPosicao`, há uma penalidade leve para ângulos que não são múltiplos de 90° (`resto * 0.5`). Aumente esse peso para o script evitar giros "tortos"; zere para tratar todos os ângulos igual.
-- **Distância entre as áreas duplicadas:** em `encaixarContorno`, o deslocamento é `area.SizeWidth + 2` (2 cm de folga entre áreas). Altere o `2` se quiser áreas mais juntas ou afastadas.
-- **Ordem de encaixe:** as peças são encaixadas da maior para a menor (por área real do contorno). A ordenação fica em `itens.sort(...)`.
+- **Ordem de encaixe:** os elementos são encaixados do maior para o menor (pelo maior lado, depois pela área). A ordenação fica em `itens.sort(...)` — encaixar os grandes primeiro costuma aproveitar melhor o espaço.
+- **Critério de escolha da posição:** em `tentar(item)`, o script escolhe o espaço livre com a **menor sobra no lado curto** (heurística *best short side fit* do MaxRects). Trocar `Math.min` por `Math.max` muda para *best long side fit*; usar a área do espaço livre muda para *best area fit*.
+- **Nome da área:** o nome reconhecido é `"area"` (sem diferenciar maiúsculas). Para usar outro nome, altere a comparação em `formas[i].Name.toLowerCase() === "area"`.
 
 ## Como funciona (resumo técnico)
 
-1. Para cada elemento, o script lê os nós da curva (`shape.Curve.SubPaths`) e monta polígonos do contorno, relativos ao centro da peça. Grupos são lidos filho a filho; sem curva acessível, usa o retângulo envolvente.
-2. Cada polígono é girado nos ângulos testados e **rasterizado** numa grade de células de `RESOLUCAO` cm. Uma célula conta como ocupada se qualquer parte dela toca a peça (4 amostras por célula), e a máscara é dilatada pelo espaçamento mais uma célula de folga — é isso que garante que as peças nunca se encostem nem saiam da área.
-3. A área vira uma grade de ocupação. Cada peça, da maior para a menor, procura a posição mais alta e mais à esquerda onde sua máscara cabe, em qualquer giro testado.
-4. Ao posicionar, a peça é girada em torno do próprio centro e ancorada pelo canto superior esquerdo da caixa envolvente já girada — a mesma âncora usada no cálculo.
+1. O script identifica a área (elemento chamado `area` ou o maior selecionado) e coleta os demais elementos com largura e altura.
+2. Mantém uma lista de **retângulos livres** dentro da área, começando com a área inteira.
+3. Para cada elemento (do maior para o menor), procura o retângulo livre onde ele cabe — na orientação normal ou girado 90° — com a menor sobra no lado curto, já contando o espaçamento. O último elemento encostado na borda não precisa do respiro depois dele.
+4. Ao posicionar, o espaço ocupado é **subtraído** da lista: cada retângulo livre que cruza o espaço usado é dividido em até quatro pedaços (esquerda, direita, acima, abaixo), e retângulos contidos em outros são removidos.
+5. O elemento é girado (se for o caso) e ancorado pelo canto superior esquerdo na posição calculada. Quem não coube em nenhum espaço livre fica no lugar e é selecionado no final.
 
 ## Limitações conhecidas
 
-- O contorno é aproximado pelo polígono dos nós: a "barriga" de uma curva entre dois nós pode passar um pouco do calculado. O espaçamento padrão de 0,5 cm cobre isso na prática; evite espaçamento zero com peças muito curvas.
-- Texto não convertido em curvas e bitmaps usam o retângulo envolvente.
-- Com muitas peças grandes, o cálculo pode demorar alguns segundos (é o preço de testar 24 giros por peça). Aumente `PASSO_GIRO` ou `RESOLUCAO` se ficar lento.
-- O resultado prioriza **nunca sobrepor nem ultrapassar a área**; em troca, pode sobrar um pouco mais de espaço que o mínimo entre algumas peças — ajuste fino manual é fácil depois.
+- O encaixe é pelo **retângulo envolvente**: peças com formas muito irregulares (letras, formas côncavas) deixam espaços vazios dentro do próprio retângulo que o script não aproveita.
+- Só gira em **90°** — não testa ângulos intermediários.
+- Não cria novas áreas: o que não cabe na área desenhada sobra (selecionado) para você arrumar manualmente ou rodar de novo em outra área.
+- O resultado é uma boa heurística, não o empacotamento matematicamente perfeito — em alguns casos, trocar a ordem ou rodar de novo com outro espaçamento melhora o aproveitamento.
 
 ## Licença
 
